@@ -25,6 +25,7 @@ if [[ ! -f datasets/qr_mix/train/_annotations.coco.json ]]; then
 fi
 
 uv sync --extra train
+mkdir -p "$(dirname "$RUN")" "$(dirname "$MODEL_OUT")"   # train/ is git-ignored and may not exist yet
 uv run qr-code-sentry train --model medium --epochs 20 --batch-size "$BATCH_SIZE" --grad-accum "$GRAD_ACCUM" --lr 1e-4 \
   --out "$RUN" 2>&1 | tee "$RUN.log"
 uv run qr-code-sentry evaluate --weights "$RUN/checkpoint_best_total.pth" --thresholds 0.2,0.3,0.5,0.7

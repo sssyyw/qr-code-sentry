@@ -17,6 +17,7 @@ if [[ -e $RUN || -e $RUN.log || -e $MODEL_OUT ]]; then
 fi
 
 uv sync --extra train
+mkdir -p "$(dirname "$RUN")" "$(dirname "$MODEL_OUT")"   # train/ is git-ignored and may not exist yet
 uv run qr-code-sentry download-data   # skips sources that are already in datasets/raw-data
 if [[ ! -f datasets/qr_synth/train/_annotations.coco.json ]]; then
   uv run qr-code-sentry synth --train 20000 --valid 1500 --test 1500 --per-class 15000 --segno 20000 --seed 0
