@@ -29,6 +29,8 @@ import numpy as np
 import segno
 import zxingcpp
 
+from . import RAW_DATA
+
 SPLITS = ("train", "valid", "test")
 CATEGORIES = [
     {"id": 0, "name": "qr", "supercategory": "none"},
@@ -298,7 +300,7 @@ def make_image(args: tuple) -> tuple[dict, list[dict]]:
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="qr-code-sentry synth", description=__doc__.split("\n")[0])
-    ap.add_argument("--data", default="data")
+    ap.add_argument("--data", default=RAW_DATA)
     ap.add_argument("--out", default="datasets/qr_synth")
     ap.add_argument("--train", type=int, default=20000)
     ap.add_argument("--valid", type=int, default=1500)

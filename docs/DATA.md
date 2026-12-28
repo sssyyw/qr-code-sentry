@@ -1,8 +1,8 @@
 # Data sources
 
-None of the data below is redistributed in this repository. `qr-code-sentry download-data` fetches it from the original publishers into `data/`, and each source keeps its own license. Check those terms yourself before redistributing anything built from them.
+None of the data below is redistributed in this repository. `qr-code-sentry download-data` fetches it from the original publishers into `datasets/raw-data/`, and each source keeps its own license. Check those terms yourself before redistributing anything built from them.
 
-| `data/` directory | Source | Used for | License |
+| `datasets/raw-data/` directory | Source | Used for | License |
 |---|---|---|---|
 | `coco/val2017` | [COCO 2017 validation images](https://cocodataset.org/) | backgrounds of synthetic images | annotations CC BY 4.0; images under their individual Flickr licenses ([COCO terms](https://cocodataset.org/#termsofuse)) |
 | `qr_dataset` | Kaggle [`coledie/qr-codes`](https://www.kaggle.com/datasets/coledie/qr-codes) | clean QR symbols pasted into synthetic images | see the Kaggle page (**TODO: confirm**) |
@@ -23,4 +23,4 @@ None of the data below is redistributed in this repository. `qr-code-sentry down
 
 ## Optional sources
 
-The barcode-only negatives are optional: if `data/Dataset 3/BarCode` is missing, `build-dataset` simply adds no negatives. Any folder of photos that show barcodes but no QR codes can take its place. Images in which zxing-cpp finds a QR code are dropped automatically.
+The barcode-only negatives are optional: if `datasets/raw-data/Dataset 3/BarCode` is missing, `build-dataset` simply adds no negatives. Any folder of photos that show barcodes but no QR codes can take its place. Images in which zxing-cpp finds a QR code are dropped automatically.

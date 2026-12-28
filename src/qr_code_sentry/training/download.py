@@ -1,4 +1,4 @@
-"""Download the public datasets the detector is trained and evaluated on into data/.
+"""Download the public datasets the detector is trained and evaluated on into datasets/raw-data/.
 
 Each source keeps its own license; check docs/DATA.md before redistributing anything derived from it.
 Kaggle sources need Kaggle API credentials (~/.kaggle/kaggle.json or KAGGLE_USERNAME / KAGGLE_KEY), and
@@ -22,11 +22,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import RAW_DATA
+
 
 @dataclass(frozen=True)
 class Source:
     name: str
-    dest: str  # directory under data/ the pipeline reads
+    dest: str  # directory under the raw data directory that the pipeline reads
     role: str
     fetch: Callable[[Path], None]
 
@@ -109,7 +111,7 @@ SOURCES = [
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="qr-code-sentry download-data", description=__doc__.split("\n")[0])
-    ap.add_argument("--data", type=Path, default=Path("data"))
+    ap.add_argument("--data", type=Path, default=Path(RAW_DATA))
     ap.add_argument("--only", help=f"comma-separated subset of: {', '.join(s.name for s in SOURCES)}")
     ap.add_argument("--force", action="store_true", help="download again even if the directory exists")
     a = ap.parse_args(argv)

@@ -4,9 +4,9 @@
     valid = synthetic valid + Roboflow valid sets + half of the BoofCV real-photo benchmark
     test  = real photos only: Roboflow test sets + the other half of BoofCV + barcode-only negatives
 
-Images are symlinked, not copied, except BoofCV photos, which are re-saved without their EXIF orientation tag
-so that pixels match the corner annotations. Near-duplicate images across splits are reported and dropped from
-train.
+Images are symlinked with relative links (so the datasets directory can be moved), not copied, except BoofCV
+photos, which are re-saved without their EXIF orientation tag so that pixels match the corner annotations.
+Near-duplicate images across splits are reported and dropped from train.
 
     qr-code-sentry build-dataset --synth datasets/qr_synth --out datasets/qr_mix
 """
@@ -26,6 +26,8 @@ import cv2
 import numpy as np
 import zxingcpp
 from PIL import Image
+
+from . import RAW_DATA
 
 CATEGORIES = [
     {"id": 0, "name": "qr", "supercategory": "none"},
@@ -72,7 +74,7 @@ class Split:
             if materialize:
                 shutil.copyfile(src_path, dst)
             else:
-                os.symlink(os.path.abspath(src_path), dst)
+                os.symlink(os.path.relpath(os.path.abspath(src_path), os.path.abspath(dst.parent)), dst)
         self.images.append({"id": img_id, "file_name": fn, "width": w, "height": h, "source": source})
         for x, y, bw, bh in boxes:
             self.anns.append(
@@ -130,7 +132,7 @@ def read_boofcv(root: Path, tmp: Path) -> list[tuple[str, int, int, list[list[fl
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="qr-code-sentry build-dataset", description=__doc__.split("\n")[0])
-    ap.add_argument("--data", default="data")
+    ap.add_argument("--data", default=RAW_DATA)
     ap.add_argument("--synth", default="datasets/qr_synth")
     ap.add_argument("--out", default="datasets/qr_mix")
     ap.add_argument("--real-repeat", type=int, default=4, help="oversample real train images N times")

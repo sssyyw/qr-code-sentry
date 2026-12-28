@@ -46,7 +46,8 @@ def make_pilot(src: Path, dst: Path, n_train: int, n_valid: int) -> Path:
         ids = {i["id"] for i in keep}
         (dst / split).mkdir(parents=True)
         for im in keep:
-            os.symlink((src / split / im["file_name"]).resolve(), dst / split / im["file_name"])
+            target = (src / split / im["file_name"]).resolve()
+            os.symlink(os.path.relpath(target, (dst / split).resolve()), dst / split / im["file_name"])
         coco["images"] = keep
         coco["annotations"] = [a for a in coco["annotations"] if a["image_id"] in ids]
         (dst / split / "_annotations.coco.json").write_text(json.dumps(coco))

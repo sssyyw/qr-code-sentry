@@ -2,7 +2,7 @@
 
 The released model is RF-DETR Small fine-tuned for one class, `qr_code`. One box covers a QR symbol from the outer edges of its finder patterns, without the quiet zone, matching how the BoofCV benchmark is annotated. Readable and damaged codes are the same class: the detector's job is to find QR codes, and zxing-cpp decides whether they decode.
 
-All commands run from the repository root and read or write `data/`, `datasets/` and `runs/` there.
+All commands run from the repository root. Downloads go to `datasets/raw-data/`, generated datasets to `datasets/`, and training runs to `runs/`. All three are git-ignored.
 
 ```bash
 uv sync --extra train
@@ -40,7 +40,7 @@ This writes `datasets/qr_mix`:
 | valid | synthetic valid + Roboflow valid photos + half of BoofCV |
 | test | real photos only: Roboflow test + the other half of BoofCV + barcode-only negatives |
 
-Roboflow train photos that near-duplicate (by perceptual hash, including flips) any valid or test photo are dropped, because Roboflow exports often contain augmented copies of the same shot. Images are symlinked, not copied.
+Roboflow train photos that near-duplicate (by perceptual hash, including flips) any valid or test photo are dropped, because Roboflow exports often contain augmented copies of the same shot. Images are symlinked with relative links, not copied, so `datasets/` can be moved as a whole.
 
 ## 4. Train
 
