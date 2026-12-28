@@ -1,0 +1,14 @@
+.DS_Store
+.venv/
+__pycache__/
+.ruff_cache/
+.pytest_cache/
+dist/
+# training inputs and outputs (see docs/DATA.md, docs/TRAINING.md)
+/data
+/datasets
+/runs
+*.pth
+*.ckpt
+*.onnx
+*.log
