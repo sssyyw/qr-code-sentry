@@ -1,7 +1,8 @@
 """Strip a training checkpoint down to the weights and config needed for inference.
 
 The result loads with `torch.load(weights_only=True)` (via `rfdetr.from_checkpoint`), so users never have to
-unpickle arbitrary objects.
+unpickle arbitrary objects. Absolute file paths in the training config (dataset and output directories, ...) are
+blanked, so a published file does not reveal the machine it was trained on.
 
     qr-code-sentry export train/small/checkpoint_best_total.pth train/models/qr-code-sentry-small.pth
 """
@@ -10,9 +11,27 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import ntpath
+import posixpath
 from pathlib import Path
+from typing import Any
 
 RELEASE_KEYS = ("model", "args", "model_name", "rfdetr_version")
+
+
+def is_local_path(value: str) -> bool:
+    return posixpath.isabs(value) or ntpath.isabs(value) or value.startswith("~")
+
+
+def scrub_paths(value: Any) -> Any:
+    """Copy of `value` with every absolute or home-relative path string, at any depth, replaced by ""."""
+    if isinstance(value, str):
+        return "" if is_local_path(value) else value
+    if isinstance(value, dict):
+        return {k: scrub_paths(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return type(value)(scrub_paths(v) for v in value)
+    return value
 
 
 def export(src: Path, dst: Path) -> str:
@@ -26,7 +45,9 @@ def export(src: Path, dst: Path) -> str:
     if missing:
         raise ValueError(f"{src} is not an RF-DETR training checkpoint (missing {', '.join(missing)})")
     dst.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({k: ckpt[k] for k in RELEASE_KEYS}, dst)
+    release = {k: ckpt[k] for k in RELEASE_KEYS}
+    release["args"] = scrub_paths(release["args"])
+    torch.save(release, dst)
     rfdetr.from_checkpoint(dst)  # fails here, not for users, if the file does not load safely
     return hashlib.sha256(dst.read_bytes()).hexdigest()
 
