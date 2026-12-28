@@ -3,7 +3,7 @@
 Images go through the same preprocessing as `qr-code-sentry scan` (area-averaged downscaling to the model
 resolution, no tiling), so the numbers describe the detector as shipped.
 
-    qr-code-sentry evaluate --weights runs/small/checkpoint_best_total.pth --split test --thresholds 0.3,0.5,0.7
+    qr-code-sentry evaluate --weights train/small/checkpoint_best_total.pth --split test --thresholds 0.3,0.5,0.7
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ def iou_xywh(a: list[float], b: list[float]) -> float:
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="qr-code-sentry evaluate", description=__doc__.split("\n")[0])
-    ap.add_argument("--weights", default="runs/small/checkpoint_best_total.pth")
+    ap.add_argument("--weights", default="train/small/checkpoint_best_total.pth")
     ap.add_argument("--dataset", default="datasets/qr_mix")
     ap.add_argument("--split", default="test")
     ap.add_argument("--thresholds", default="0.5", help="comma-separated score thresholds for precision/recall")

@@ -92,10 +92,14 @@ uv run qr-code-sentry download-data    # needs Kaggle and Roboflow API credentia
 uv run qr-code-sentry synth            # 23k synthetic images
 uv run qr-code-sentry build-dataset    # synthetic + real photos, real-only test split
 uv run qr-code-sentry train --model small
-uv run qr-code-sentry evaluate --weights runs/small/checkpoint_best_total.pth --thresholds 0.3,0.5
-uv run qr-code-sentry export runs/small/checkpoint_best_total.pth my-model.pth
-uv run qr-code-sentry scan doc.pdf --weights my-model.pth
+uv run qr-code-sentry evaluate --weights train/small/checkpoint_best_total.pth --thresholds 0.3,0.5
+uv run qr-code-sentry export train/small/checkpoint_best_total.pth train/models/my-model.pth
+uv run qr-code-sentry scan doc.pdf --weights train/models/my-model.pth
 ```
+
+`scripts/` wraps these into one command per recipe: `train_small.sh` reproduces the released model end to end, `train_medium.sh` trains the recommended medium model, and `scan.sh` runs inference. They never overwrite an existing run or model.
+
+Training writes each run (checkpoints and logs) to `train/<run>/` and exported weights to `train/models/`. Both `train/` and `datasets/` are git-ignored.
 
 [docs/TRAINING.md](docs/TRAINING.md) walks through the pipeline, and [docs/DATA.md](docs/DATA.md) lists every data source with its license.
 

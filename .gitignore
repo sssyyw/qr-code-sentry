@@ -6,7 +6,7 @@ __pycache__/
 dist/
 # training inputs and outputs (see docs/DATA.md, docs/TRAINING.md)
 /datasets
-/runs
+/train
 *.pth
 *.ckpt
 *.onnx

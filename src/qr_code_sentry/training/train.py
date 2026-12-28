@@ -72,7 +72,7 @@ def main(argv: list[str] | None = None) -> None:
     dataset = Path(a.dataset)
     if a.pilot:
         dataset = make_pilot(dataset, Path("datasets/_pilot"), 1600, 300)
-    out = a.out or f"runs/{a.model}{'_pilot' if a.pilot else ''}"
+    out = a.out or f"train/{a.model}{'_pilot' if a.pilot else ''}"
 
     model = getattr(rfdetr, MODELS[a.model])()
     t0 = time.time()

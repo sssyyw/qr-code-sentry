@@ -2,11 +2,13 @@
 
 The released model is RF-DETR Small fine-tuned for one class, `qr_code`. One box covers a QR symbol from the outer edges of its finder patterns, without the quiet zone, matching how the BoofCV benchmark is annotated. Readable and damaged codes are the same class: the detector's job is to find QR codes, and zxing-cpp decides whether they decode.
 
-All commands run from the repository root. Downloads go to `datasets/raw-data/`, generated datasets to `datasets/`, and training runs to `runs/`. All three are git-ignored.
+All commands run from the repository root. Downloads go to `datasets/raw-data/`, generated datasets to `datasets/`, training runs (checkpoints, logs) to `train/<run>/`, and exported model weights to `train/models/`. Both `datasets/` and `train/` are git-ignored.
 
 ```bash
 uv sync --extra train
 ```
+
+`scripts/train_small.sh` runs every step below with the released model's settings, and `scripts/train_medium.sh` trains the recommended medium model on the same data. Both skip steps whose output already exists and refuse to overwrite an existing run.
 
 ## 1. Download the data
 
@@ -49,12 +51,12 @@ uv run qr-code-sentry train --model small            # the released model: 20 ep
 uv run qr-code-sentry train --model small --pilot    # 1,600-image subset, to time an epoch first
 ```
 
-Defaults match the released run: batch size 8 with 2 gradient accumulation steps (effective batch 16), learning rate 1e-4 (1.5e-4 for the encoder), 1 warmup epoch, EMA weights, early stopping. `--model` also takes `nano`, `medium` and `large`. Training uses CUDA, then MPS, then the CPU. On macOS the MPS allocator is capped at 70% of the recommended maximum, so a run that outgrows memory fails fast instead of stalling in swap. Resume with `--resume runs/small/last.ckpt`.
+Defaults match the released run: batch size 8 with 2 gradient accumulation steps (effective batch 16), learning rate 1e-4 (1.5e-4 for the encoder), 1 warmup epoch, EMA weights, early stopping. `--model` also takes `nano`, `medium` and `large`. Training uses CUDA, then MPS, then the CPU. On macOS the MPS allocator is capped at 70% of the recommended maximum, so a run that outgrows memory fails fast instead of stalling in swap. Resume with `--resume train/small/last.ckpt`.
 
 ## 5. Evaluate
 
 ```bash
-uv run qr-code-sentry evaluate --weights runs/small/checkpoint_best_total.pth --thresholds 0.2,0.3,0.5,0.7
+uv run qr-code-sentry evaluate --weights train/small/checkpoint_best_total.pth --thresholds 0.2,0.3,0.5,0.7
 ```
 
 This reports COCO mAP plus precision, recall and false positives per image at each threshold, overall and per data source. Images go through the same preprocessing as `scan`.
@@ -62,8 +64,8 @@ This reports COCO mAP plus precision, recall and false positives per image at ea
 ## 6. Export and use
 
 ```bash
-uv run qr-code-sentry export runs/small/checkpoint_best_total.pth qr-code-sentry-small.pth
-uv run qr-code-sentry scan doc.pdf --weights qr-code-sentry-small.pth
+uv run qr-code-sentry export train/small/checkpoint_best_total.pth train/models/qr-code-sentry-small.pth
+uv run qr-code-sentry scan doc.pdf --weights train/models/qr-code-sentry-small.pth
 ```
 
 `export` keeps only the weights and model config, and checks that the result loads with `torch.load(weights_only=True)`, so users never unpickle arbitrary objects.

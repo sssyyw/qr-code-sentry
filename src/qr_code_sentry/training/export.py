@@ -3,7 +3,7 @@
 The result loads with `torch.load(weights_only=True)` (via `rfdetr.from_checkpoint`), so users never have to
 unpickle arbitrary objects.
 
-    qr-code-sentry export runs/small/checkpoint_best_total.pth qr-code-sentry-small.pth
+    qr-code-sentry export train/small/checkpoint_best_total.pth train/models/qr-code-sentry-small.pth
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ def export(src: Path, dst: Path) -> str:
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="qr-code-sentry export", description=__doc__.split("\n")[0])
-    ap.add_argument("checkpoint", type=Path, help="training checkpoint, e.g. runs/small/checkpoint_best_total.pth")
+    ap.add_argument("checkpoint", type=Path, help="training checkpoint, e.g. train/small/checkpoint_best_total.pth")
     ap.add_argument("out", type=Path, help="release weights file to write")
     a = ap.parse_args(argv)
     digest = export(a.checkpoint, a.out)
