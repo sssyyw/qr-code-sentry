@@ -10,6 +10,7 @@ from make_sample import INVERTED_TEXT, READABLE_TEXT, SMALL_TEXT
 from pdf_to_png import first_page_png
 
 from qr_code_sentry import BROKEN, DECODED, scan
+from qr_code_sentry.detector import WEIGHTS_ENV
 
 pytestmark = pytest.mark.model
 
@@ -43,6 +44,8 @@ def test_cli_exit_codes_and_json(sample_pdf, detector, tmp_path):
 
     broken = run(sample_pdf, "--pages", "2", "--json")
     assert broken.returncode == 3, broken.stderr
+    if not os.environ.get(WEIGHTS_ENV):  # the released model loads and runs without warnings
+        assert broken.stderr == ""
     (entry,) = json.loads(broken.stdout)
     assert entry["broken_count"] == 1
 

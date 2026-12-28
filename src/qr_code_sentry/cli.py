@@ -10,6 +10,7 @@ from pathlib import Path
 # command -> (module with a `main(argv) -> int | None`, one-line help)
 COMMANDS = {
     "scan": ("qr_code_sentry.cli", "find and decode QR codes, including broken ones, in PDFs and images"),
+    "download-model": ("qr_code_sentry.cli", "download the released detector weights now instead of on first scan"),
     "download-data": ("qr_code_sentry.training.download", "download the public training and evaluation data"),
     "synth": ("qr_code_sentry.training.synth", "generate the synthetic QR detection dataset"),
     "build-dataset": ("qr_code_sentry.training.dataset", "assemble the final train/valid/test dataset"),
@@ -110,6 +111,30 @@ def scan_main(argv: list[str]) -> int:
     return EXIT_OK if any(r.qr_codes for r in results) else EXIT_NONE_FOUND
 
 
+def download_model_main(argv: list[str]) -> int:
+    from .detector import WEIGHTS_ENV, WEIGHTS_REVISION
+
+    parser = argparse.ArgumentParser(
+        prog="qr-code-sentry download-model",
+        description=f"Download the released detector weights ({WEIGHTS_REVISION}) into the Hugging Face cache and "
+        "print their path. Optional: `scan` downloads them on first use. Useful for container builds, CI and "
+        "machines that scan offline later.",
+        epilog=f"example:\n  export {WEIGHTS_ENV}=$(qr-code-sentry download-model)",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.parse_args(argv)
+
+    from .detector import download_release_weights
+
+    try:
+        path = download_release_weights()
+    except OSError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return EXIT_ERROR
+    print(path)
+    return EXIT_OK
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if not argv or argv[0] in ("-h", "--help") or argv[0] not in COMMANDS:
@@ -130,6 +155,8 @@ def main(argv: list[str] | None = None) -> int:
     command, rest = argv[0], argv[1:]
     if command == "scan":
         return scan_main(rest)
+    if command == "download-model":
+        return download_model_main(rest)
     try:
         return importlib.import_module(COMMANDS[command][0]).main(rest) or 0
     except ImportError as e:  # a training dependency is missing, at import time or when RF-DETR checks lazily

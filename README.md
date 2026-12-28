@@ -12,11 +12,15 @@ The repository has both halves: the inference tool and the full training pipelin
 
 ## Install
 
+qr-code-sentry is not on PyPI yet, so install it from a clone (Python 3.10 or newer):
+
 ```bash
-pip install qr-code-sentry            # or: uv tool install qr-code-sentry
+git clone https://github.com/sssyyw/qr-code-sentry
+cd qr-code-sentry
+pip install .                         # or: uv tool install .
 ```
 
-The model weights (127 MB) are downloaded from the [Hugging Face Hub](https://huggingface.co/sssyyw/qr-code-sentry) on first use. They run on CUDA, Apple silicon (MPS) or the CPU.
+The model weights (127 MB) are downloaded from the [Hugging Face Hub](https://huggingface.co/sssyyw/qr-code-sentry) on first use, which takes a few minutes once. They run on CUDA, Apple silicon (MPS) or the CPU. To download them ahead of time, for a container image, CI or a machine that will scan offline, run `qr-code-sentry download-model`; it prints the path of the cached weights.
 
 ## Use
 

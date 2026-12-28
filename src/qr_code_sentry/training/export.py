@@ -16,7 +16,9 @@ import posixpath
 from pathlib import Path
 from typing import Any
 
-RELEASE_KEYS = ("model", "args", "model_name", "rfdetr_version")
+# model_config holds the trained architecture (resolution, num_queries, ...); without it rfdetr rebuilds the class
+# defaults around the weights and warns on every load.
+RELEASE_KEYS = ("model", "args", "model_name", "model_config", "rfdetr_version")
 
 
 def is_local_path(value: str) -> bool:
@@ -34,6 +36,17 @@ def scrub_paths(value: Any) -> Any:
     return value
 
 
+def release_checkpoint(ckpt: dict[str, Any], src: str | Path) -> dict[str, Any]:
+    """The keys of a training checkpoint that inference needs, with local file paths blanked."""
+    missing = [k for k in RELEASE_KEYS if k not in ckpt]
+    if missing:
+        raise ValueError(
+            f"{src} lacks {', '.join(missing)}; export a checkpoint written by the rfdetr version in uv.lock "
+            "(older ones dropped model_config from checkpoint_best_total.pth)"
+        )
+    return {k: scrub_paths(ckpt[k]) if k in ("args", "model_config") else ckpt[k] for k in RELEASE_KEYS}
+
+
 def export(src: Path, dst: Path) -> str:
     """Write the release checkpoint and return its SHA-256."""
     import rfdetr
@@ -41,12 +54,8 @@ def export(src: Path, dst: Path) -> str:
 
     # A PyTorch Lightning checkpoint written by our own training run; it holds non-tensor objects.
     ckpt = torch.load(src, map_location="cpu", weights_only=False)
-    missing = [k for k in RELEASE_KEYS if k not in ckpt]
-    if missing:
-        raise ValueError(f"{src} is not an RF-DETR training checkpoint (missing {', '.join(missing)})")
+    release = release_checkpoint(ckpt, src)
     dst.parent.mkdir(parents=True, exist_ok=True)
-    release = {k: ckpt[k] for k in RELEASE_KEYS}
-    release["args"] = scrub_paths(release["args"])
     torch.save(release, dst)
     rfdetr.from_checkpoint(dst)  # fails here, not for users, if the file does not load safely
     return hashlib.sha256(dst.read_bytes()).hexdigest()

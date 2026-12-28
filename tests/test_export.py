@@ -1,4 +1,6 @@
-from qr_code_sentry.training.export import scrub_paths
+import pytest
+
+from qr_code_sentry.training.export import RELEASE_KEYS, release_checkpoint, scrub_paths
 
 
 def test_scrub_paths_blanks_local_paths_at_any_depth():
@@ -24,3 +26,27 @@ def test_scrub_paths_blanks_local_paths_at_any_depth():
         "lr": 1e-4,
         "resume": None,
     }
+
+
+def test_release_checkpoint_keeps_model_config_without_local_paths():
+    ckpt = {
+        "model": {"w": 1},
+        "args": {"dataset_dir": "/data/qr_mix", "lr": 1e-4},
+        "model_name": "RFDETRSmall",
+        "model_config": {"resolution": 512, "pretrain_weights": "/home/someone/rf-detr-small.pth"},
+        "rfdetr_version": "1.14.1",
+        "optimizer_states": [1],
+    }
+    assert release_checkpoint(ckpt, "ckpt.pth") == {
+        "model": {"w": 1},
+        "args": {"dataset_dir": "", "lr": 1e-4},
+        "model_name": "RFDETRSmall",
+        "model_config": {"resolution": 512, "pretrain_weights": ""},
+        "rfdetr_version": "1.14.1",
+    }
+
+
+def test_release_checkpoint_requires_model_config():
+    ckpt = {k: {} for k in RELEASE_KEYS if k != "model_config"}
+    with pytest.raises(ValueError, match="lacks model_config"):
+        release_checkpoint(ckpt, "old.pth")

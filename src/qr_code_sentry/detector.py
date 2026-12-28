@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import sys
 import warnings
 from pathlib import Path
 
@@ -17,6 +18,11 @@ WEIGHTS_REPO = "sssyyw/qr-code-sentry"
 WEIGHTS_FILE = "qr-code-sentry-small.pth"
 # A tag, not a branch, so later uploads to the Hub repo never change what this version of the code loads.
 WEIGHTS_REVISION = "v0.1.0"
+WEIGHTS_SIZE = "127 MB"
+# The v0.1.0 file was exported before `export` kept rfdetr's model_config, so rfdetr cannot read the architecture
+# from it and warns that it falls back to class defaults. It was trained with RFDETRSmall's defaults, which are
+# these; passing them loads the identical model without the warning. Drop this with a release that has model_config.
+RELEASE_MODEL_CONFIG = {"resolution": 512, "num_queries": 300, "num_select": 300, "dec_layers": 3}
 DEFAULT_THRESHOLD = 0.3  # precision 0.998, recall 0.967 on the real-photo test split (MODEL_CARD.md)
 
 # Besides the full image, the detector scans overlapping tiles of this size, so that a code that is small
@@ -30,16 +36,28 @@ SAME_SYMBOL_OVERLAP = 0.5
 BATCH_SIZE = 8
 
 
-def resolve_weights(weights: str | os.PathLike[str] | None = None) -> Path:
-    """Local path of the detector weights: `weights`, else $QR_CODE_SENTRY_WEIGHTS, else the Hugging Face release."""
+def explicit_weights(weights: str | os.PathLike[str] | None = None) -> Path | None:
+    """`weights`, else $QR_CODE_SENTRY_WEIGHTS, as a checked local path; None means the released model."""
     explicit = weights or os.environ.get(WEIGHTS_ENV)
-    if explicit:
-        path = Path(explicit).expanduser()
-        if not path.is_file():
-            raise OSError(f"detector weights not found: {path}")
-        return path
-    from huggingface_hub import hf_hub_download
+    if not explicit:
+        return None
+    path = Path(explicit).expanduser()
+    if not path.is_file():
+        raise OSError(f"detector weights not found: {path}")
+    return path
 
+
+def download_release_weights() -> Path:
+    """Local path of the released weights, downloading them into the Hugging Face cache on first use."""
+    from huggingface_hub import hf_hub_download, try_to_load_from_cache
+
+    if not isinstance(try_to_load_from_cache(WEIGHTS_REPO, WEIGHTS_FILE, revision=WEIGHTS_REVISION), str):
+        print(
+            f"Downloading the detector weights ({WEIGHTS_SIZE}) from https://huggingface.co/{WEIGHTS_REPO}, "
+            "one time only...",
+            file=sys.stderr,
+            flush=True,
+        )
     try:
         return Path(hf_hub_download(WEIGHTS_REPO, WEIGHTS_FILE, revision=WEIGHTS_REVISION))
     except Exception as e:  # network, auth or missing-file errors from the Hub client
@@ -119,15 +137,23 @@ class QRDetector:
     ) -> None:
         if not 0 < threshold <= 1:
             raise ValueError("threshold must be in (0, 1]")
-        path = resolve_weights(weights)
+        path = explicit_weights(weights)
+        kwargs = {"device": device} if device else {}
+        if path is None:
+            path = download_release_weights()
+            kwargs |= RELEASE_MODEL_CONFIG
         logging.getLogger("rf-detr").setLevel(logging.WARNING)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", FutureWarning)  # torch.jit deprecation noise from dependencies
+            # supervision (used by rfdetr) works without OpenCV, which only the training extra installs.
+            warnings.filterwarnings("ignore", message=r"OpenCV .* is not installed", category=UserWarning)
             import rfdetr
+            import supervision  # noqa: F401  # imported here so its import-time warning is filtered
 
-            kwargs = {"device": device} if device else {}
-            self.model = rfdetr.from_checkpoint(path, **kwargs)
-        self.resolution: int = self.model.model_config.resolution
+            model = rfdetr.from_checkpoint(path, **kwargs)
+        self.resolution: int = model.model_config.resolution
+        # The inference-only snapshot rfdetr recommends for prediction; flexible batch size, no compile step.
+        self.model = model.inference(compile=False)
         self.threshold = threshold
 
     def predict(self, images: list[Image.Image]) -> list[list[tuple[Box, float]]]:
