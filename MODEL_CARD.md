@@ -27,7 +27,7 @@ To use the weights directly:
 import rfdetr
 from huggingface_hub import hf_hub_download
 
-model = rfdetr.from_checkpoint(hf_hub_download("sssyyw/qr-code-sentry", "qr-code-sentry-small.pth"))
+model = rfdetr.from_checkpoint(hf_hub_download("sssyyw/qr-code-sentry", "qr-code-sentry-small.pth", revision="v0.1.0"))
 ```
 
 When calling `model.predict` yourself, downscale the image to at most 512 px on its long side with area averaging (for example PIL's `Image.Resampling.BOX`) first. RF-DETR trains with antialiased resizing, but `predict` resizes without antialiasing by default. On the test set below, that one step raises recall from 0.87 to 0.97.

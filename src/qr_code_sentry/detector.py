@@ -15,6 +15,8 @@ Box = tuple[float, float, float, float]
 WEIGHTS_ENV = "QR_CODE_SENTRY_WEIGHTS"
 WEIGHTS_REPO = "sssyyw/qr-code-sentry"
 WEIGHTS_FILE = "qr-code-sentry-small.pth"
+# A tag, not a branch, so later uploads to the Hub repo never change what this version of the code loads.
+WEIGHTS_REVISION = "v0.1.0"
 DEFAULT_THRESHOLD = 0.3  # precision 0.998, recall 0.967 on the real-photo test split (MODEL_CARD.md)
 
 # Besides the full image, the detector scans overlapping tiles of this size, so that a code that is small
@@ -39,7 +41,7 @@ def resolve_weights(weights: str | os.PathLike[str] | None = None) -> Path:
     from huggingface_hub import hf_hub_download
 
     try:
-        return Path(hf_hub_download(WEIGHTS_REPO, WEIGHTS_FILE))
+        return Path(hf_hub_download(WEIGHTS_REPO, WEIGHTS_FILE, revision=WEIGHTS_REVISION))
     except Exception as e:  # network, auth or missing-file errors from the Hub client
         reason = str(e).strip().splitlines()[0]
         raise OSError(
