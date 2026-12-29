@@ -21,6 +21,7 @@ def fake_hub(monkeypatch, tmp_path):
         return str(weights) if hub.cached else None
 
     def hf_hub_download(repo, filename, revision=None):
+        assert not hub.cached, "cached weights must load without contacting the Hub"
         assert (repo, filename, revision) == (detector.WEIGHTS_REPO, detector.WEIGHTS_FILE, detector.WEIGHTS_REVISION)
         if hub.fail:
             raise hub.fail
@@ -40,7 +41,7 @@ def test_first_download_is_announced_on_stderr(fake_hub, capsys):
     assert f"Downloading the detector weights ({detector.WEIGHTS_SIZE})" in captured.err
 
 
-def test_cached_weights_load_silently(fake_hub, capsys):
+def test_cached_weights_load_silently_and_offline(fake_hub, capsys):
     fake_hub.cached = True
     assert detector.download_release_weights() == fake_hub.path
     assert capsys.readouterr().err == ""

@@ -51,13 +51,17 @@ def download_release_weights() -> Path:
     """Local path of the released weights, downloading them into the Hugging Face cache on first use."""
     from huggingface_hub import hf_hub_download, try_to_load_from_cache
 
-    if not isinstance(try_to_load_from_cache(WEIGHTS_REPO, WEIGHTS_FILE, revision=WEIGHTS_REVISION), str):
-        print(
-            f"Downloading the detector weights ({WEIGHTS_SIZE}) from https://huggingface.co/{WEIGHTS_REPO}, "
-            "one time only...",
-            file=sys.stderr,
-            flush=True,
-        )
+    # The revision is a tag that is never moved, so a cached copy is final: skip the Hub round trip, which would
+    # also make huggingface_hub warn about unauthenticated requests on every run for users without a token.
+    cached = try_to_load_from_cache(WEIGHTS_REPO, WEIGHTS_FILE, revision=WEIGHTS_REVISION)
+    if isinstance(cached, str):
+        return Path(cached)
+    print(
+        f"Downloading the detector weights ({WEIGHTS_SIZE}) from https://huggingface.co/{WEIGHTS_REPO}, "
+        "one time only...",
+        file=sys.stderr,
+        flush=True,
+    )
     try:
         return Path(hf_hub_download(WEIGHTS_REPO, WEIGHTS_FILE, revision=WEIGHTS_REVISION))
     except Exception as e:  # network, auth or missing-file errors from the Hub client
