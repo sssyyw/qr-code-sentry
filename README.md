@@ -12,13 +12,13 @@ The repository has both halves: the inference tool and the full training pipelin
 
 ## Install
 
-qr-code-sentry is not on PyPI yet, so install it from a clone (Python 3.10 or newer):
+Python 3.10 or newer:
 
 ```bash
-git clone https://github.com/sssyyw/qr-code-sentry
-cd qr-code-sentry
-pip install .                         # or: uv tool install .
+pip install qr-code-sentry            # or: uv tool install qr-code-sentry
 ```
+
+To train a model or work on the code, install from a clone instead (see [Development](#development)).
 
 The model weights (127 MB) are downloaded from the [Hugging Face Hub](https://huggingface.co/sssyyw/qr-code-sentry) on first use, which takes a few minutes once. They run on CUDA, Apple silicon (MPS) or the CPU. To download them ahead of time, for a container image, CI or a machine that will scan offline, run `qr-code-sentry download-model`; it prints the path of the cached weights.
 
@@ -86,9 +86,11 @@ On 435 held-out real photos (Roboflow test splits, half of the BoofCV QR benchma
 | BoofCV benchmark (glare, blur, curved, damaged, ...) | 0.997 | 0.973 | 0.008 |
 | Barcode-only photos | - | - | 0.000 |
 
-COCO mAP50 is 0.975 and mAP50:95 is 0.788. Printed documents are much easier than these photos. See [MODEL_CARD.md](MODEL_CARD.md) for details and limitations.
+COCO mAP50 is 0.975 and mAP50:95 is 0.788. Printed documents are much easier than these photos. See [MODEL_CARD.md](https://github.com/sssyyw/qr-code-sentry/blob/main/MODEL_CARD.md) for details and limitations.
 
 ## Training your own model
+
+From a clone of the repository:
 
 ```bash
 uv sync --extra train
@@ -105,11 +107,13 @@ uv run qr-code-sentry scan doc.pdf --weights train/models/my-model.pth
 
 Training writes each run (checkpoints and logs) to `train/<run>/` and exported weights to `train/models/`. Both `train/` and `datasets/` are git-ignored.
 
-[docs/TRAINING.md](docs/TRAINING.md) walks through the pipeline, and [docs/DATA.md](docs/DATA.md) lists every data source with its license.
+[docs/TRAINING.md](https://github.com/sssyyw/qr-code-sentry/blob/main/docs/TRAINING.md) walks through the pipeline, and [docs/DATA.md](https://github.com/sssyyw/qr-code-sentry/blob/main/docs/DATA.md) lists every data source with its license.
 
 ## Development
 
 ```bash
+git clone https://github.com/sssyyw/qr-code-sentry
+cd qr-code-sentry
 uv sync --extra train
 uv run ruff check . && uv run ruff format --check .
 QR_CODE_SENTRY_WEIGHTS=path/to/weights.pth uv run pytest
@@ -119,4 +123,4 @@ Tests that need the model are skipped when the weights are unavailable. `example
 
 ## License
 
-The code is licensed under [Apache-2.0](LICENSE). The released model weights are derived from RF-DETR (Apache-2.0) and were trained on third-party data under its own terms. See [NOTICE](NOTICE) and [docs/DATA.md](docs/DATA.md).
+The code is licensed under [Apache-2.0](https://github.com/sssyyw/qr-code-sentry/blob/main/LICENSE). The released model weights are derived from RF-DETR (Apache-2.0) and were trained on third-party data under its own terms. See [NOTICE](https://github.com/sssyyw/qr-code-sentry/blob/main/NOTICE) and [docs/DATA.md](https://github.com/sssyyw/qr-code-sentry/blob/main/docs/DATA.md).
